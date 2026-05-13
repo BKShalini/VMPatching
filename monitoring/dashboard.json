@@ -1,0 +1,318 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "dashboardName": {
+      "type": "string",
+      "defaultValue": "VM-Patching-Dashboard",
+      "metadata": {
+        "description": "Name of the dashboard"
+      }
+    },
+    "workspaceResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource ID of the Log Analytics Workspace"
+      }
+    }
+  },
+  "variables": {
+    "dashboardName": "[parameters('dashboardName')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Portal/dashboards",
+      "apiVersion": "2020-09-01-preview",
+      "name": "[variables('dashboardName')]",
+      "location": "[resourceGroup().location]",
+      "tags": {
+        "hidden-title": "VM Patching Compliance Dashboard"
+      },
+      "properties": {
+        "lenses": [
+          {
+            "order": 0,
+            "parts": [
+              {
+                "position": {
+                  "x": 0,
+                  "y": 0,
+                  "colSpan": 6,
+                  "rowSpan": 4
+                },
+                "metadata": {
+                  "type": "Extension/HubsExtension/PartType/MarkdownPart",
+                  "settings": {
+                    "content": {
+                      "settings": {
+                        "content": "# VM Patching Dashboard\n\n## Overview\nThis dashboard provides real-time visibility into VM patching operations across all environments.\n\n### Key Metrics\n- Patch Compliance Rate\n- Failed Deployments\n- Pending Updates\n- Patching History\n\n### Last Updated\nData refreshes every 5 minutes",
+                        "title": "VM Patching Overview",
+                        "subtitle": "Automated Patching Monitoring"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "position": {
+                  "x": 6,
+                  "y": 0,
+                  "colSpan": 3,
+                  "rowSpan": 2
+                },
+                "metadata": {
+                  "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+                  "settings": {
+                    "content": {
+                      "Query": "Update\n| where TimeGenerated > ago(30d)\n| summarize TotalVMs = dcount(Computer), CompliantVMs = dcountif(Computer, UpdateState != 'Needed')\n| extend ComplianceRate = round((CompliantVMs * 100.0) / TotalVMs, 2)\n| project ComplianceRate",
+                      "ControlType": "FrameControlChart",
+                      "SpecificChart": "SingleNumber",
+                      "Dimensions": {
+                        "xAxis": {
+                          "name": "TimeGenerated",
+                          "type": "datetime"
+                        },
+                        "yAxis": [
+                          {
+                            "name": "ComplianceRate",
+                            "type": "real"
+                          }
+                        ],
+                        "splitBy": [],
+                        "aggregation": "Sum"
+                      }
+                    }
+                  },
+                  "inputs": [
+                    {
+                      "name": "resourceId",
+                      "value": "[parameters('workspaceResourceId')]"
+                    }
+                  ]
+                }
+              },
+              {
+                "position": {
+                  "x": 9,
+                  "y": 0,
+                  "colSpan": 3,
+                  "rowSpan": 2
+                },
+                "metadata": {
+                  "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+                  "settings": {
+                    "content": {
+                      "Query": "Update\n| where TimeGenerated > ago(7d)\n| where UpdateState == 'Failed'\n| summarize FailedCount = count()",
+                      "ControlType": "FrameControlChart",
+                      "SpecificChart": "SingleNumber",
+                      "Dimensions": {
+                        "xAxis": {
+                          "name": "TimeGenerated",
+                          "type": "datetime"
+                        },
+                        "yAxis": [
+                          {
+                            "name": "FailedCount",
+                            "type": "long"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "inputs": [
+                    {
+                      "name": "resourceId",
+                      "value": "[parameters('workspaceResourceId')]"
+                    }
+                  ]
+                }
+              },
+              {
+                "position": {
+                  "x": 6,
+                  "y": 2,
+                  "colSpan": 3,
+                  "rowSpan": 2
+                },
+                "metadata": {
+                  "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+                  "settings": {
+                    "content": {
+                      "Query": "Update\n| where TimeGenerated > ago(30d)\n| where UpdateState == 'Needed'\n| where Classification == 'Critical Updates'\n| summarize CriticalCount = count()",
+                      "ControlType": "FrameControlChart",
+                      "SpecificChart": "SingleNumber"
+                    }
+                  },
+                  "inputs": [
+                    {
+                      "name": "resourceId",
+                      "value": "[parameters('workspaceResourceId')]"
+                    }
+                  ]
+                }
+              },
+              {
+                "position": {
+                  "x": 9,
+                  "y": 2,
+                  "colSpan": 3,
+                  "rowSpan": 2
+                },
+                "metadata": {
+                  "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+                  "settings": {
+                    "content": {
+                      "Query": "Update\n| where TimeGenerated > ago(30d)\n| summarize TotalVMs = dcount(Computer)",
+                      "ControlType": "FrameControlChart",
+                      "SpecificChart": "SingleNumber"
+                    }
+                  },
+                  "inputs": [
+                    {
+                      "name": "resourceId",
+                      "value": "[parameters('workspaceResourceId')]"
+                    }
+                  ]
+                }
+              },
+              {
+                "position": {
+                  "x": 0,
+                  "y": 4,
+                  "colSpan": 12,
+                  "rowSpan": 4
+                },
+                "metadata": {
+                  "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+                  "settings": {
+                    "content": {
+                      "Query": "Update\n| where TimeGenerated > ago(90d)\n| where UpdateState == 'Installed'\n| summarize PatchesInstalled = count() by bin(TimeGenerated, 1d)\n| render timechart",
+                      "ControlType": "AnalyticsChart"
+                    }
+                  },
+                  "inputs": [
+                    {
+                      "name": "resourceId",
+                      "value": "[parameters('workspaceResourceId')]"
+                    }
+                  ]
+                }
+              },
+              {
+                "position": {
+                  "x": 0,
+                  "y": 8,
+                  "colSpan": 6,
+                  "rowSpan": 4
+                },
+                "metadata": {
+                  "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+                  "settings": {
+                    "content": {
+                      "Query": "Update\n| where TimeGenerated > ago(30d)\n| where UpdateState == 'Needed'\n| summarize MissingUpdates = count() by Computer\n| top 10 by MissingUpdates desc\n| render barchart",
+                      "ControlType": "AnalyticsChart"
+                    }
+                  },
+                  "inputs": [
+                    {
+                      "name": "resourceId",
+                      "value": "[parameters('workspaceResourceId')]"
+                    }
+                  ]
+                }
+              },
+              {
+                "position": {
+                  "x": 6,
+                  "y": 8,
+                  "colSpan": 6,
+                  "rowSpan": 4
+                },
+                "metadata": {
+                  "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+                  "settings": {
+                    "content": {
+                      "Query": "Update\n| where TimeGenerated > ago(30d)\n| where UpdateState == 'Needed'\n| summarize Count = count() by Classification\n| render piechart",
+                      "ControlType": "AnalyticsChart"
+                    }
+                  },
+                  "inputs": [
+                    {
+                      "name": "resourceId",
+                      "value": "[parameters('workspaceResourceId')]"
+                    }
+                  ]
+                }
+              },
+              {
+                "position": {
+                  "x": 0,
+                  "y": 12,
+                  "colSpan": 12,
+                  "rowSpan": 4
+                },
+                "metadata": {
+                  "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+                  "settings": {
+                    "content": {
+                      "Query": "AzureDiagnostics\n| where Category == 'JobLogs'\n| where RunbookName_s contains 'Patch'\n| summarize Count = count() by RunbookName_s, ResultType\n| render columnchart",
+                      "ControlType": "AnalyticsChart"
+                    }
+                  },
+                  "inputs": [
+                    {
+                      "name": "resourceId",
+                      "value": "[parameters('workspaceResourceId')]"
+                    }
+                  ]
+                }
+              },
+              {
+                "position": {
+                  "x": 0,
+                  "y": 16,
+                  "colSpan": 12,
+                  "rowSpan": 4
+                },
+                "metadata": {
+                  "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+                  "settings": {
+                    "content": {
+                      "Query": "Update\n| where TimeGenerated > ago(7d)\n| where UpdateState == 'Failed'\n| project TimeGenerated, Computer, Title, Classification, UpdateState\n| order by TimeGenerated desc\n| take 20",
+                      "ControlType": "AnalyticsGrid"
+                    }
+                  },
+                  "inputs": [
+                    {
+                      "name": "resourceId",
+                      "value": "[parameters('workspaceResourceId')]"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "metadata": {
+          "model": {
+            "timeRange": {
+              "value": {
+                "relative": {
+                  "duration": 24,
+                  "timeUnit": 1
+                }
+              },
+              "type": "MsPortalFx.Composition.Configuration.ValueTypes.TimeRange"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "dashboardId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Portal/dashboards', variables('dashboardName'))]"
+    }
+  }
+}

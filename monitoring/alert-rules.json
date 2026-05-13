@@ -1,0 +1,272 @@
+{
+  "alertRules": {
+    "version": "1.0",
+    "lastUpdated": "2026-05-13",
+    "description": "Alert rules for VM patching monitoring",
+    "rules": [
+      {
+        "name": "PatchDeploymentFailure",
+        "displayName": "Patch Deployment Failure",
+        "description": "Alert when patch deployment fails for any VM",
+        "severity": 1,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "query": "Update\n| where TimeGenerated > ago(15m)\n| where UpdateState == 'Failed'\n| summarize FailedCount = count() by Computer\n| where FailedCount > 0",
+        "threshold": 0,
+        "operator": "GreaterThan",
+        "actionGroups": [
+          "ag-patching-critical"
+        ],
+        "autoMitigate": true,
+        "suppressionDuration": "PT1H"
+      },
+      {
+        "name": "PatchComplianceLow",
+        "displayName": "Patch Compliance Below Threshold",
+        "description": "Alert when patch compliance drops below 95%",
+        "severity": 2,
+        "enabled": true,
+        "evaluationFrequency": "PT1H",
+        "windowSize": "PT24H",
+        "query": "Update\n| where TimeGenerated > ago(24h)\n| summarize TotalVMs = dcount(Computer), CompliantVMs = dcountif(Computer, UpdateState != 'Needed')\n| extend ComplianceRate = (CompliantVMs * 100.0) / TotalVMs\n| where ComplianceRate < 95",
+        "threshold": 95,
+        "operator": "LessThan",
+        "actionGroups": [
+          "ag-patching-warning"
+        ],
+        "autoMitigate": true,
+        "suppressionDuration": "PT6H"
+      },
+      {
+        "name": "RunbookExecutionFailure",
+        "displayName": "Runbook Execution Failure",
+        "description": "Alert when any patching runbook fails",
+        "severity": 1,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "query": "AzureDiagnostics\n| where Category == 'JobLogs'\n| where ResultType == 'Failed'\n| where RunbookName_s contains 'Patch'\n| summarize FailureCount = count() by RunbookName_s\n| where FailureCount > 0",
+        "threshold": 0,
+        "operator": "GreaterThan",
+        "actionGroups": [
+          "ag-patching-critical"
+        ],
+        "autoMitigate": true,
+        "suppressionDuration": "PT30M"
+      },
+      {
+        "name": "VMHealthCheckFailure",
+        "displayName": "VM Health Check Failure",
+        "description": "Alert when pre-patch health check fails",
+        "severity": 2,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "query": "AzureDiagnostics\n| where Category == 'JobLogs'\n| where RunbookName_s == 'PrePatch-HealthCheck'\n| where ResultType == 'Failed'\n| summarize FailureCount = count() by Computer_s\n| where FailureCount > 0",
+        "threshold": 0,
+        "operator": "GreaterThan",
+        "actionGroups": [
+          "ag-patching-warning"
+        ],
+        "autoMitigate": true,
+        "suppressionDuration": "PT1H"
+      },
+      {
+        "name": "RollbackExecuted",
+        "displayName": "Rollback Executed",
+        "description": "Alert when automated rollback is triggered",
+        "severity": 0,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "query": "AzureDiagnostics\n| where Category == 'JobLogs'\n| where RunbookName_s == 'Rollback-Handler'\n| where ResultType == 'Completed'\n| summarize RollbackCount = count() by Computer_s",
+        "threshold": 0,
+        "operator": "GreaterThan",
+        "actionGroups": [
+          "ag-patching-critical",
+          "ag-patching-escalation"
+        ],
+        "autoMitigate": false,
+        "suppressionDuration": "PT0M"
+      },
+      {
+        "name": "PatchingDurationExceeded",
+        "displayName": "Patching Duration Exceeded",
+        "description": "Alert when patching takes longer than expected",
+        "severity": 2,
+        "enabled": true,
+        "evaluationFrequency": "PT15M",
+        "windowSize": "PT6H",
+        "query": "AzureDiagnostics\n| where Category == 'JobLogs'\n| where RunbookName_s == 'Main-PatchOrchestrator'\n| where ResultType == 'Completed'\n| extend Duration = EndTime_t - StartTime_t\n| where Duration > 14400\n| summarize LongRunningJobs = count()",
+        "threshold": 0,
+        "operator": "GreaterThan",
+        "actionGroups": [
+          "ag-patching-warning"
+        ],
+        "autoMitigate": true,
+        "suppressionDuration": "PT2H"
+      },
+      {
+        "name": "CriticalUpdatesAvailable",
+        "displayName": "Critical Updates Available",
+        "description": "Alert when critical updates are pending for more than 7 days",
+        "severity": 1,
+        "enabled": true,
+        "evaluationFrequency": "PT1H",
+        "windowSize": "PT24H",
+        "query": "Update\n| where TimeGenerated > ago(24h)\n| where Classification == 'Critical Updates'\n| where UpdateState == 'Needed'\n| where PublishedDate < ago(7d)\n| summarize CriticalCount = count() by Computer\n| where CriticalCount > 0",
+        "threshold": 0,
+        "operator": "GreaterThan",
+        "actionGroups": [
+          "ag-patching-warning"
+        ],
+        "autoMitigate": true,
+        "suppressionDuration": "PT24H"
+      },
+      {
+        "name": "VMNotReportingUpdates",
+        "displayName": "VM Not Reporting Updates",
+        "description": "Alert when VM hasn't reported update status in 48 hours",
+        "severity": 2,
+        "enabled": true,
+        "evaluationFrequency": "PT6H",
+        "windowSize": "PT48H",
+        "query": "Heartbeat\n| where TimeGenerated > ago(48h)\n| summarize LastHeartbeat = max(TimeGenerated) by Computer\n| where LastHeartbeat < ago(48h)\n| join kind=inner (Update | where TimeGenerated > ago(7d) | distinct Computer) on Computer",
+        "threshold": 0,
+        "operator": "GreaterThan",
+        "actionGroups": [
+          "ag-patching-warning"
+        ],
+        "autoMitigate": true,
+        "suppressionDuration": "PT12H"
+      },
+      {
+        "name": "HighMemoryUsageDuringPatching",
+        "displayName": "High Memory Usage During Patching",
+        "description": "Alert when memory usage exceeds 90% during patching",
+        "severity": 2,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "query": "Perf\n| where TimeGenerated > ago(15m)\n| where ObjectName == 'Memory'\n| where CounterName == '% Committed Bytes In Use'\n| where CounterValue > 90\n| summarize HighMemoryCount = count() by Computer\n| where HighMemoryCount > 2",
+        "threshold": 0,
+        "operator": "GreaterThan",
+        "actionGroups": [
+          "ag-patching-warning"
+        ],
+        "autoMitigate": true,
+        "suppressionDuration": "PT30M"
+      },
+      {
+        "name": "RebootRequired",
+        "displayName": "Reboot Required After Patching",
+        "description": "Alert when VMs require reboot after patching",
+        "severity": 3,
+        "enabled": true,
+        "evaluationFrequency": "PT1H",
+        "windowSize": "PT24H",
+        "query": "Update\n| where TimeGenerated > ago(24h)\n| where UpdateState == 'Installed'\n| where RebootRequired == true\n| summarize RebootCount = count() by Computer\n| where RebootCount > 0",
+        "threshold": 0,
+        "operator": "GreaterThan",
+        "actionGroups": [
+          "ag-patching-info"
+        ],
+        "autoMitigate": true,
+        "suppressionDuration": "PT6H"
+      }
+    ],
+    "actionGroups": [
+      {
+        "name": "ag-patching-critical",
+        "displayName": "Patching Critical Alerts",
+        "shortName": "PatchCrit",
+        "enabled": true,
+        "emailReceivers": [
+          {
+            "name": "CloudOps",
+            "emailAddress": "cloudops@company.com",
+            "useCommonAlertSchema": true
+          },
+          {
+            "name": "OnCall",
+            "emailAddress": "oncall@company.com",
+            "useCommonAlertSchema": true
+          }
+        ],
+        "smsReceivers": [
+          {
+            "name": "OnCallSMS",
+            "countryCode": "91",
+            "phoneNumber": "1234567890"
+          }
+        ],
+        "webhookReceivers": [
+          {
+            "name": "TeamsWebhook",
+            "serviceUri": "https://outlook.office.com/webhook/YOUR_WEBHOOK_URL",
+            "useCommonAlertSchema": true
+          }
+        ]
+      },
+      {
+        "name": "ag-patching-warning",
+        "displayName": "Patching Warning Alerts",
+        "shortName": "PatchWarn",
+        "enabled": true,
+        "emailReceivers": [
+          {
+            "name": "CloudOps",
+            "emailAddress": "cloudops@company.com",
+            "useCommonAlertSchema": true
+          }
+        ],
+        "webhookReceivers": [
+          {
+            "name": "TeamsWebhook",
+            "serviceUri": "https://outlook.office.com/webhook/YOUR_WEBHOOK_URL",
+            "useCommonAlertSchema": true
+          }
+        ]
+      },
+      {
+        "name": "ag-patching-info",
+        "displayName": "Patching Info Alerts",
+        "shortName": "PatchInfo",
+        "enabled": true,
+        "emailReceivers": [
+          {
+            "name": "CloudOps",
+            "emailAddress": "cloudops@company.com",
+            "useCommonAlertSchema": true
+          }
+        ]
+      },
+      {
+        "name": "ag-patching-escalation",
+        "displayName": "Patching Escalation",
+        "shortName": "PatchEsc",
+        "enabled": true,
+        "emailReceivers": [
+          {
+            "name": "InfraManager",
+            "emailAddress": "infra-manager@company.com",
+            "useCommonAlertSchema": true
+          },
+          {
+            "name": "ITDirector",
+            "emailAddress": "it-director@company.com",
+            "useCommonAlertSchema": true
+          }
+        ],
+        "smsReceivers": [
+          {
+            "name": "ManagerSMS",
+            "countryCode": "91",
+            "phoneNumber": "9876543210"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,281 @@
+{
+  "patchingConfiguration": {
+    "version": "1.0",
+    "lastUpdated": "2026-05-13",
+    "globalSettings": {
+      "enabled": true,
+      "timezone": "Asia/Calcutta",
+      "maintenanceWindowHours": 4,
+      "snapshotRetentionDays": 7,
+      "maxConcurrentVMs": 10,
+      "retryAttempts": 3,
+      "retryDelayMinutes": 15
+    },
+    "environments": {
+      "NonPROD": {
+        "enabled": true,
+        "schedule": {
+          "frequency": "Monthly",
+          "weekOfMonth": 2,
+          "dayOfWeek": "Saturday",
+          "startTime": "02:00",
+          "endTime": "06:00"
+        },
+        "waves": [
+          {
+            "name": "Wave1",
+            "startOffset": 0,
+            "duration": 90,
+            "description": "Dev/Test VMs",
+            "priority": "High"
+          },
+          {
+            "name": "Wave2",
+            "startOffset": 90,
+            "duration": 90,
+            "description": "UAT VMs",
+            "priority": "Medium"
+          },
+          {
+            "name": "Wave3",
+            "startOffset": 180,
+            "duration": 60,
+            "description": "Pre-PROD VMs",
+            "priority": "Low"
+          }
+        ],
+        "updateClassifications": {
+          "Windows": [
+            "Critical",
+            "Security",
+            "UpdateRollup",
+            "ServicePack",
+            "Definition",
+            "Updates"
+          ],
+          "Linux": [
+            "Critical",
+            "Security",
+            "Other"
+          ]
+        },
+        "rebootBehavior": "IfRequired",
+        "preTaskEnabled": true,
+        "postTaskEnabled": true
+      },
+      "PROD": {
+        "enabled": true,
+        "schedule": {
+          "frequency": "Monthly",
+          "weekOfMonth": 3,
+          "dayOfWeek": "Saturday",
+          "startTime": "02:00",
+          "endTime": "06:00"
+        },
+        "waves": [
+          {
+            "name": "Wave1",
+            "startOffset": 0,
+            "duration": 90,
+            "description": "Non-critical PROD VMs",
+            "priority": "Low"
+          },
+          {
+            "name": "Wave2",
+            "startOffset": 90,
+            "duration": 90,
+            "description": "Standard PROD VMs",
+            "priority": "Medium"
+          },
+          {
+            "name": "Wave3",
+            "startOffset": 180,
+            "duration": 60,
+            "description": "Critical PROD VMs",
+            "priority": "High"
+          }
+        ],
+        "updateClassifications": {
+          "Windows": [
+            "Critical",
+            "Security",
+            "UpdateRollup",
+            "ServicePack"
+          ],
+          "Linux": [
+            "Critical",
+            "Security"
+          ]
+        },
+        "rebootBehavior": "IfRequired",
+        "preTaskEnabled": true,
+        "postTaskEnabled": true,
+        "requireApproval": false,
+        "changeManagementRequired": true
+      }
+    },
+    "healthChecks": {
+      "prePatch": {
+        "enabled": true,
+        "checks": [
+          {
+            "name": "PowerState",
+            "critical": true,
+            "timeout": 300
+          },
+          {
+            "name": "DiskSpace",
+            "critical": true,
+            "minimumFreeGB": 10
+          },
+          {
+            "name": "VMAgent",
+            "critical": true,
+            "timeout": 300
+          },
+          {
+            "name": "Network",
+            "critical": true,
+            "timeout": 300
+          },
+          {
+            "name": "Backup",
+            "critical": false,
+            "timeout": 300
+          },
+          {
+            "name": "ActiveDeployments",
+            "critical": true,
+            "timeout": 300
+          }
+        ]
+      },
+      "postPatch": {
+        "enabled": true,
+        "stabilizationPeriod": 60,
+        "maxRetries": 5,
+        "retryInterval": 60,
+        "checks": [
+          {
+            "name": "PowerState",
+            "critical": true,
+            "timeout": 600
+          },
+          {
+            "name": "VMAgent",
+            "critical": true,
+            "timeout": 600
+          },
+          {
+            "name": "Network",
+            "critical": true,
+            "timeout": 300
+          },
+          {
+            "name": "DiskHealth",
+            "critical": true,
+            "timeout": 300
+          },
+          {
+            "name": "Performance",
+            "critical": false,
+            "timeout": 300
+          },
+          {
+            "name": "ApplicationHealth",
+            "critical": false,
+            "timeout": 300
+          }
+        ]
+      }
+    },
+    "rollback": {
+      "enabled": true,
+      "automatic": true,
+      "triggerOnFailedValidation": true,
+      "retainOldDiskDays": 7,
+      "notifyOnRollback": true
+    },
+    "notifications": {
+      "enabled": true,
+      "channels": [
+        {
+          "type": "Email",
+          "enabled": true,
+          "recipients": [
+            "cloudops@company.com",
+            "vmadmins@company.com"
+          ],
+          "events": [
+            "PrePatch",
+            "PostPatch",
+            "Failure",
+            "Rollback"
+          ]
+        },
+        {
+          "type": "Teams",
+          "enabled": true,
+          "webhookUrl": "https://outlook.office.com/webhook/YOUR_WEBHOOK_URL",
+          "events": [
+            "PostPatch",
+            "Failure",
+            "Rollback"
+          ]
+        },
+        {
+          "type": "ServiceNow",
+          "enabled": false,
+          "instanceUrl": "https://yourinstance.service-now.com",
+          "events": [
+            "Failure",
+            "Rollback"
+          ]
+        }
+      ]
+    },
+    "compliance": {
+      "targetCompliancePercentage": 95,
+      "reportingEnabled": true,
+      "reportFrequency": "Weekly",
+      "complianceThresholds": {
+        "critical": 100,
+        "high": 95,
+        "medium": 90,
+        "low": 85
+      }
+    },
+    "logging": {
+      "logAnalyticsEnabled": true,
+      "logRetentionDays": 90,
+      "verboseLogging": false,
+      "logCategories": [
+        "PrePatch",
+        "Patching",
+        "PostPatch",
+        "Rollback",
+        "Notifications"
+      ]
+    }
+  },
+  "excludedKBs": {
+    "Windows": [],
+    "description": "List of Windows KB numbers to exclude from patching"
+  },
+  "excludedPackages": {
+    "Linux": [],
+    "description": "List of Linux packages to exclude from patching"
+  },
+  "customScripts": {
+    "prePatch": {
+      "enabled": false,
+      "scriptPath": "",
+      "timeout": 300
+    },
+    "postPatch": {
+      "enabled": false,
+      "scriptPath": "",
+      "timeout": 300
+    }
+  }
+}

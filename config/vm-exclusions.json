@@ -1,0 +1,109 @@
+{
+  "exclusionList": {
+    "version": "1.0",
+    "lastUpdated": "2026-05-13",
+    "description": "VMs excluded from automated patching",
+    "exclusions": [
+      {
+        "vmName": "vm-dc-01",
+        "resourceGroup": "rg-prod-infrastructure",
+        "reason": "Domain Controller - Manual patching required",
+        "excludedBy": "CloudOps Team",
+        "excludedDate": "2026-01-15",
+        "reviewDate": "2026-07-15",
+        "permanent": false
+      },
+      {
+        "vmName": "vm-sql-cluster-01",
+        "resourceGroup": "rg-prod-database",
+        "reason": "SQL Cluster Node - Requires coordinated patching",
+        "excludedBy": "DBA Team",
+        "excludedDate": "2026-02-01",
+        "reviewDate": "2026-08-01",
+        "permanent": false
+      },
+      {
+        "vmName": "vm-legacy-app-01",
+        "resourceGroup": "rg-prod-legacy",
+        "reason": "Legacy application - Incompatible with auto-patching",
+        "excludedBy": "Application Team",
+        "excludedDate": "2026-01-10",
+        "reviewDate": "2026-12-31",
+        "permanent": false
+      }
+    ],
+    "exclusionRules": [
+      {
+        "ruleId": "RULE-001",
+        "ruleName": "Exclude Domain Controllers",
+        "description": "All VMs with 'DC' role tag are excluded",
+        "tagFilter": {
+          "Role": "DomainController"
+        },
+        "enabled": true,
+        "reason": "Domain Controllers require manual patching coordination"
+      },
+      {
+        "ruleId": "RULE-002",
+        "ruleName": "Exclude SQL Clusters",
+        "description": "All VMs in SQL cluster configurations",
+        "tagFilter": {
+          "Role": "SQLCluster"
+        },
+        "enabled": true,
+        "reason": "SQL clusters require coordinated patching with DBA team"
+      },
+      {
+        "ruleId": "RULE-003",
+        "ruleName": "Exclude SAP Systems",
+        "description": "All SAP application and database servers",
+        "tagFilter": {
+          "Application": "SAP"
+        },
+        "enabled": true,
+        "reason": "SAP systems require specialized patching procedures"
+      },
+      {
+        "ruleId": "RULE-004",
+        "ruleName": "Exclude During Change Freeze",
+        "description": "All VMs during change freeze periods",
+        "enabled": false,
+        "reason": "Change freeze period - no patching allowed",
+        "freezePeriods": [
+          {
+            "startDate": "2026-12-15",
+            "endDate": "2027-01-05",
+            "description": "Year-end change freeze"
+          }
+        ]
+      }
+    ],
+    "temporaryExclusions": [
+      {
+        "vmName": "vm-web-05",
+        "resourceGroup": "rg-prod-web",
+        "reason": "Performance testing in progress",
+        "excludedBy": "Performance Team",
+        "excludedDate": "2026-05-10",
+        "expiryDate": "2026-05-20",
+        "autoRemove": true
+      }
+    ],
+    "exclusionProcess": {
+      "requestMethod": "ServiceNow Ticket",
+      "approvalRequired": true,
+      "approvers": [
+        "cloudops-lead@company.com",
+        "infrastructure-manager@company.com"
+      ],
+      "reviewFrequency": "Quarterly",
+      "nextReviewDate": "2026-08-01"
+    },
+    "notes": [
+      "All exclusions must be reviewed quarterly",
+      "Permanent exclusions require director-level approval",
+      "Temporary exclusions auto-expire after specified date",
+      "VMs with AutoPatch=Disabled tag are automatically excluded"
+    ]
+  }
+}

@@ -1,0 +1,299 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "automationAccountName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Automation Account"
+      }
+    },
+    "workspaceName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Log Analytics Workspace"
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Location for all resources"
+      }
+    }
+  },
+  "variables": {
+    "solutionName": "[concat('Updates(', parameters('workspaceName'), ')')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationsManagement/solutions",
+      "apiVersion": "2015-11-01-preview",
+      "name": "[variables('solutionName')]",
+      "location": "[parameters('location')]",
+      "plan": {
+        "name": "[variables('solutionName')]",
+        "promotionCode": "",
+        "product": "OMSGallery/Updates",
+        "publisher": "Microsoft"
+      },
+      "properties": {
+        "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+      }
+    },
+    {
+      "type": "Microsoft.Automation/automationAccounts/softwareUpdateConfigurations",
+      "apiVersion": "2019-06-01",
+      "name": "[concat(parameters('automationAccountName'), '/NonPROD-Windows-Wave1')]",
+      "properties": {
+        "updateConfiguration": {
+          "operatingSystem": "Windows",
+          "windows": {
+            "includedUpdateClassifications": "Critical, Security, UpdateRollup, ServicePack, Definition, Updates",
+            "excludedKbNumbers": [],
+            "includedKbNumbers": [],
+            "rebootSetting": "IfRequired"
+          },
+          "targets": {
+            "azureQueries": [
+              {
+                "scope": [
+                  "[subscription().id]"
+                ],
+                "tagSettings": {
+                  "tags": {
+                    "Environment": ["NonPROD"],
+                    "PatchGroup": ["Wave1"],
+                    "OSType": ["Windows"],
+                    "AutoPatch": ["Enabled"]
+                  },
+                  "filterOperator": "All"
+                },
+                "locations": []
+              }
+            ]
+          },
+          "duration": "PT2H",
+          "azureVirtualMachines": [],
+          "nonAzureComputerNames": []
+        },
+        "scheduleInfo": {
+          "frequency": "Month",
+          "startTime": "",
+          "timeZone": "Asia/Calcutta",
+          "interval": 1,
+          "advancedSchedule": {
+            "monthlyOccurrences": [
+              {
+                "occurrence": 2,
+                "day": "Saturday"
+              }
+            ]
+          }
+        },
+        "tasks": {
+          "preTask": {
+            "source": "PrePatch-HealthCheck",
+            "parameters": {}
+          },
+          "postTask": {
+            "source": "PostPatch-Validation",
+            "parameters": {}
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Automation/automationAccounts/softwareUpdateConfigurations",
+      "apiVersion": "2019-06-01",
+      "name": "[concat(parameters('automationAccountName'), '/NonPROD-Linux-Wave1')]",
+      "properties": {
+        "updateConfiguration": {
+          "operatingSystem": "Linux",
+          "linux": {
+            "includedPackageClassifications": "Critical, Security, Other",
+            "excludedPackageNameMasks": [],
+            "includedPackageNameMasks": [],
+            "rebootSetting": "IfRequired"
+          },
+          "targets": {
+            "azureQueries": [
+              {
+                "scope": [
+                  "[subscription().id]"
+                ],
+                "tagSettings": {
+                  "tags": {
+                    "Environment": ["NonPROD"],
+                    "PatchGroup": ["Wave1"],
+                    "OSType": ["Linux"],
+                    "AutoPatch": ["Enabled"]
+                  },
+                  "filterOperator": "All"
+                },
+                "locations": []
+              }
+            ]
+          },
+          "duration": "PT2H",
+          "azureVirtualMachines": [],
+          "nonAzureComputerNames": []
+        },
+        "scheduleInfo": {
+          "frequency": "Month",
+          "startTime": "",
+          "timeZone": "Asia/Calcutta",
+          "interval": 1,
+          "advancedSchedule": {
+            "monthlyOccurrences": [
+              {
+                "occurrence": 2,
+                "day": "Saturday"
+              }
+            ]
+          }
+        },
+        "tasks": {
+          "preTask": {
+            "source": "PrePatch-HealthCheck",
+            "parameters": {}
+          },
+          "postTask": {
+            "source": "PostPatch-Validation",
+            "parameters": {}
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Automation/automationAccounts/softwareUpdateConfigurations",
+      "apiVersion": "2019-06-01",
+      "name": "[concat(parameters('automationAccountName'), '/PROD-Windows-Wave1')]",
+      "properties": {
+        "updateConfiguration": {
+          "operatingSystem": "Windows",
+          "windows": {
+            "includedUpdateClassifications": "Critical, Security, UpdateRollup, ServicePack",
+            "excludedKbNumbers": [],
+            "includedKbNumbers": [],
+            "rebootSetting": "IfRequired"
+          },
+          "targets": {
+            "azureQueries": [
+              {
+                "scope": [
+                  "[subscription().id]"
+                ],
+                "tagSettings": {
+                  "tags": {
+                    "Environment": ["PROD"],
+                    "PatchGroup": ["Wave1"],
+                    "OSType": ["Windows"],
+                    "AutoPatch": ["Enabled"]
+                  },
+                  "filterOperator": "All"
+                },
+                "locations": []
+              }
+            ]
+          },
+          "duration": "PT2H",
+          "azureVirtualMachines": [],
+          "nonAzureComputerNames": []
+        },
+        "scheduleInfo": {
+          "frequency": "Month",
+          "startTime": "",
+          "timeZone": "Asia/Calcutta",
+          "interval": 1,
+          "advancedSchedule": {
+            "monthlyOccurrences": [
+              {
+                "occurrence": 3,
+                "day": "Saturday"
+              }
+            ]
+          }
+        },
+        "tasks": {
+          "preTask": {
+            "source": "PrePatch-HealthCheck",
+            "parameters": {}
+          },
+          "postTask": {
+            "source": "PostPatch-Validation",
+            "parameters": {}
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Automation/automationAccounts/softwareUpdateConfigurations",
+      "apiVersion": "2019-06-01",
+      "name": "[concat(parameters('automationAccountName'), '/PROD-Linux-Wave1')]",
+      "properties": {
+        "updateConfiguration": {
+          "operatingSystem": "Linux",
+          "linux": {
+            "includedPackageClassifications": "Critical, Security",
+            "excludedPackageNameMasks": [],
+            "includedPackageNameMasks": [],
+            "rebootSetting": "IfRequired"
+          },
+          "targets": {
+            "azureQueries": [
+              {
+                "scope": [
+                  "[subscription().id]"
+                ],
+                "tagSettings": {
+                  "tags": {
+                    "Environment": ["PROD"],
+                    "PatchGroup": ["Wave1"],
+                    "OSType": ["Linux"],
+                    "AutoPatch": ["Enabled"]
+                  },
+                  "filterOperator": "All"
+                },
+                "locations": []
+              }
+            ]
+          },
+          "duration": "PT2H",
+          "azureVirtualMachines": [],
+          "nonAzureComputerNames": []
+        },
+        "scheduleInfo": {
+          "frequency": "Month",
+          "startTime": "",
+          "timeZone": "Asia/Calcutta",
+          "interval": 1,
+          "advancedSchedule": {
+            "monthlyOccurrences": [
+              {
+                "occurrence": 3,
+                "day": "Saturday"
+              }
+            ]
+          }
+        },
+        "tasks": {
+          "preTask": {
+            "source": "PrePatch-HealthCheck",
+            "parameters": {}
+          },
+          "postTask": {
+            "source": "PostPatch-Validation",
+            "parameters": {}
+          }
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "solutionName": {
+      "type": "string",
+      "value": "[variables('solutionName')]"
+    }
+  }
+}

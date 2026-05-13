@@ -1,0 +1,176 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workspaceName": {
+      "type": "string",
+      "defaultValue": "law-vm-patching",
+      "metadata": {
+        "description": "Name of the Log Analytics Workspace"
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Location for all resources"
+      }
+    },
+    "sku": {
+      "type": "string",
+      "defaultValue": "PerGB2018",
+      "allowedValues": [
+        "PerGB2018",
+        "Free",
+        "Standalone",
+        "PerNode",
+        "Standard",
+        "Premium"
+      ],
+      "metadata": {
+        "description": "Pricing tier"
+      }
+    },
+    "retentionInDays": {
+      "type": "int",
+      "defaultValue": 90,
+      "minValue": 30,
+      "maxValue": 730,
+      "metadata": {
+        "description": "Number of days to retain data"
+      }
+    }
+  },
+  "variables": {
+    "workspaceName": "[parameters('workspaceName')]",
+    "location": "[parameters('location')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces",
+      "apiVersion": "2021-12-01-preview",
+      "name": "[variables('workspaceName')]",
+      "location": "[variables('location')]",
+      "properties": {
+        "sku": {
+          "name": "[parameters('sku')]"
+        },
+        "retentionInDays": "[parameters('retentionInDays')]",
+        "features": {
+          "enableLogAccessUsingOnlyResourcePermissions": true
+        },
+        "workspaceCapping": {
+          "dailyQuotaGb": 5
+        }
+      },
+      "tags": {
+        "Purpose": "VM-Patching-Monitoring",
+        "Environment": "Shared",
+        "ManagedBy": "CloudOps"
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(variables('workspaceName'), '/PatchComplianceQuery')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName'))]"
+      ],
+      "properties": {
+        "category": "Patching",
+        "displayName": "VM Patch Compliance Status",
+        "query": "Update\n| where TimeGenerated > ago(30d)\n| where UpdateState == 'Needed'\n| summarize MissingUpdates=count() by Computer, Classification\n| order by MissingUpdates desc",
+        "version": 2
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(variables('workspaceName'), '/PatchDeploymentHistory')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName'))]"
+      ],
+      "properties": {
+        "category": "Patching",
+        "displayName": "Patch Deployment History",
+        "query": "Update\n| where TimeGenerated > ago(90d)\n| where UpdateState == 'Installed'\n| summarize PatchesInstalled=count() by Computer, bin(TimeGenerated, 1d)\n| order by TimeGenerated desc",
+        "version": 2
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(variables('workspaceName'), '/FailedPatchDeployments')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName'))]"
+      ],
+      "properties": {
+        "category": "Patching",
+        "displayName": "Failed Patch Deployments",
+        "query": "Update\n| where TimeGenerated > ago(30d)\n| where UpdateState == 'Failed'\n| summarize FailedUpdates=count() by Computer, Title, Classification\n| order by FailedUpdates desc",
+        "version": 2
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2020-08-01",
+      "name": "[concat(variables('workspaceName'), '/PatchingDuration')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName'))]"
+      ],
+      "properties": {
+        "category": "Patching",
+        "displayName": "Patching Duration by VM",
+        "query": "AzureDiagnostics\n| where Category == 'JobLogs'\n| where ResultType == 'Completed'\n| where RunbookName_s contains 'Patch'\n| extend Duration = EndTime_t - StartTime_t\n| summarize AvgDuration=avg(Duration) by Computer\n| order by AvgDuration desc",
+        "version": 2
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2021-12-01-preview",
+      "name": "[concat(variables('workspaceName'), '/Update')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName'))]"
+      ],
+      "properties": {
+        "retentionInDays": "[parameters('retentionInDays')]"
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2021-12-01-preview",
+      "name": "[concat(variables('workspaceName'), '/UpdateSummary')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName'))]"
+      ],
+      "properties": {
+        "retentionInDays": "[parameters('retentionInDays')]"
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2021-12-01-preview",
+      "name": "[concat(variables('workspaceName'), '/UpdateRunProgress')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName'))]"
+      ],
+      "properties": {
+        "retentionInDays": "[parameters('retentionInDays')]"
+      }
+    }
+  ],
+  "outputs": {
+    "workspaceId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName'))]"
+    },
+    "workspaceName": {
+      "type": "string",
+      "value": "[variables('workspaceName')]"
+    },
+    "customerId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.OperationalInsights/workspaces', variables('workspaceName')), '2021-12-01-preview').customerId]"
+    }
+  }
+}

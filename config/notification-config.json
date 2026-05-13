@@ -1,0 +1,228 @@
+{
+  "notificationConfiguration": {
+    "version": "1.0",
+    "lastUpdated": "2026-05-13",
+    "globalSettings": {
+      "enabled": true,
+      "timezone": "Asia/Calcutta",
+      "defaultLanguage": "en",
+      "includeDetailedLogs": true
+    },
+    "emailConfiguration": {
+      "enabled": true,
+      "provider": "SendGrid",
+      "fromAddress": "azure-patching@company.com",
+      "fromName": "Azure VM Patching Agent",
+      "replyTo": "cloudops@company.com",
+      "smtpSettings": {
+        "server": "smtp.sendgrid.net",
+        "port": 587,
+        "useTLS": true,
+        "authenticationRequired": true
+      },
+      "recipients": {
+        "primary": [
+          {
+            "name": "Cloud Operations Team",
+            "email": "cloudops@company.com",
+            "role": "Primary Contact",
+            "notifications": ["All"]
+          },
+          {
+            "name": "VM Administrators",
+            "email": "vmadmins@company.com",
+            "role": "VM Management",
+            "notifications": ["PostPatch", "Failure", "Rollback"]
+          }
+        ],
+        "secondary": [
+          {
+            "name": "Infrastructure Manager",
+            "email": "infra-manager@company.com",
+            "role": "Management",
+            "notifications": ["Failure", "Rollback"]
+          }
+        ],
+        "escalation": [
+          {
+            "name": "IT Director",
+            "email": "it-director@company.com",
+            "role": "Executive",
+            "notifications": ["CriticalFailure"],
+            "escalationDelay": 60
+          }
+        ]
+      },
+      "templates": {
+        "prePatch": {
+          "subject": "[{Environment}] VM Patching - Pre-Patch Notification",
+          "priority": "Normal",
+          "includeVMList": true,
+          "includeSchedule": true
+        },
+        "postPatch": {
+          "subject": "[{Environment}] VM Patching - Summary Report ({SuccessRate}% Success)",
+          "priority": "Normal",
+          "includeMetrics": true,
+          "includeVMStatus": true,
+          "includeNextSteps": true
+        },
+        "failure": {
+          "subject": "[{Environment}] VM Patching - FAILURE ALERT",
+          "priority": "High",
+          "includeErrorDetails": true,
+          "includeActionItems": true
+        },
+        "rollback": {
+          "subject": "[{Environment}] VM Patching - ROLLBACK EXECUTED",
+          "priority": "High",
+          "includeRollbackDetails": true,
+          "includeRootCause": true
+        }
+      }
+    },
+    "teamsConfiguration": {
+      "enabled": true,
+      "channels": [
+        {
+          "name": "Cloud Operations",
+          "webhookUrl": "https://outlook.office.com/webhook/WEBHOOK_ID_1/IncomingWebhook/CHANNEL_ID_1",
+          "environment": "All",
+          "notifications": ["PostPatch", "Failure", "Rollback"],
+          "mentionUsers": true,
+          "userIds": ["user1@company.com", "user2@company.com"]
+        },
+        {
+          "name": "Production Alerts",
+          "webhookUrl": "https://outlook.office.com/webhook/WEBHOOK_ID_2/IncomingWebhook/CHANNEL_ID_2",
+          "environment": "PROD",
+          "notifications": ["Failure", "Rollback"],
+          "mentionUsers": true,
+          "userIds": ["oncall@company.com"]
+        }
+      ],
+      "messageFormat": {
+        "includeEnvironment": true,
+        "includeTimestamp": true,
+        "includeMetrics": true,
+        "includeActionButtons": true,
+        "colorCoding": {
+          "success": "28a745",
+          "warning": "ffc107",
+          "failure": "dc3545",
+          "info": "0078D4"
+        }
+      }
+    },
+    "serviceNowConfiguration": {
+      "enabled": false,
+      "instanceUrl": "https://yourinstance.service-now.com",
+      "apiVersion": "v1",
+      "authentication": {
+        "method": "OAuth",
+        "clientIdKeyVault": "servicenow-client-id",
+        "clientSecretKeyVault": "servicenow-client-secret"
+      },
+      "ticketConfiguration": {
+        "createOnFailure": true,
+        "createOnRollback": true,
+        "assignmentGroup": "Cloud Operations",
+        "category": "Infrastructure",
+        "subcategory": "Azure VM Patching",
+        "priority": {
+          "failure": "2",
+          "rollback": "1",
+          "warning": "3"
+        },
+        "autoClose": false,
+        "includeAttachments": true
+      }
+    },
+    "smsConfiguration": {
+      "enabled": false,
+      "provider": "Twilio",
+      "fromNumber": "+1234567890",
+      "recipients": [
+        {
+          "name": "On-Call Engineer",
+          "number": "+1234567891",
+          "notifications": ["CriticalFailure"],
+          "hours": "24x7"
+        }
+      ],
+      "messageTemplate": "Azure VM Patching Alert: {Environment} - {Status}. Check email for details."
+    },
+    "slackConfiguration": {
+      "enabled": false,
+      "workspaceUrl": "https://yourworkspace.slack.com",
+      "botToken": "xoxb-your-bot-token",
+      "channels": [
+        {
+          "name": "#cloud-ops",
+          "channelId": "C01234567",
+          "notifications": ["All"]
+        },
+        {
+          "name": "#prod-alerts",
+          "channelId": "C01234568",
+          "notifications": ["Failure", "Rollback"],
+          "environment": "PROD"
+        }
+      ]
+    },
+    "notificationRules": {
+      "suppressDuplicates": true,
+      "suppressionWindow": 300,
+      "batchNotifications": false,
+      "batchWindow": 60,
+      "quietHours": {
+        "enabled": false,
+        "startTime": "22:00",
+        "endTime": "06:00",
+        "timezone": "Asia/Calcutta",
+        "exceptCritical": true
+      },
+      "retryPolicy": {
+        "enabled": true,
+        "maxRetries": 3,
+        "retryInterval": 60,
+        "exponentialBackoff": true
+      }
+    },
+    "notificationContent": {
+      "includeLinks": {
+        "azurePortal": true,
+        "automationAccount": true,
+        "logAnalytics": true,
+        "updateManagement": true
+      },
+      "includeMetrics": {
+        "totalVMs": true,
+        "successfulVMs": true,
+        "failedVMs": true,
+        "skippedVMs": true,
+        "duration": true,
+        "complianceRate": true
+      },
+      "includeDetails": {
+        "vmList": true,
+        "errorMessages": true,
+        "rollbackInfo": true,
+        "nextSchedule": true
+      }
+    },
+    "complianceReporting": {
+      "enabled": true,
+      "frequency": "Weekly",
+      "dayOfWeek": "Monday",
+      "time": "09:00",
+      "recipients": [
+        "cloudops@company.com",
+        "infra-manager@company.com"
+      ],
+      "includeCharts": true,
+      "includeTrends": true,
+      "format": "HTML"
+    }
+  }
+}
